@@ -1,0 +1,2 @@
+# 前端页面不计入 GitHub 语言统计，仓库主语言保持为 Java
+*.html linguist-detectable=false

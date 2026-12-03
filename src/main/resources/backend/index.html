@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑞吉外卖 - 管理端首页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: #f3f6f4;
+            color: #24352e;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            background: linear-gradient(90deg, #123f30, #1d6b50);
+            color: #ffffff;
+            box-shadow: 0 4px 18px rgba(18, 63, 48, 0.22);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 19px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .brand .logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #ffb03a, #ff8a00);
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 38px;
+            text-align: center;
+        }
+
+        .brand small {
+            font-size: 12px;
+            font-weight: 400;
+            opacity: 0.65;
+            letter-spacing: 0;
+            margin-left: 4px;
+        }
+
+        .user-area {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.16);
+            line-height: 34px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .btn-logout {
+            height: 34px;
+            padding: 0 16px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 8px;
+            background: transparent;
+            color: #ffffff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-logout:hover { background: rgba(255, 255, 255, 0.14); }
+        .btn-logout:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .topbar-link {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.88);
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 7px 12px;
+            transition: background 0.2s;
+        }
+
+        .topbar-link:hover { background: rgba(255, 255, 255, 0.14); }
+
+        .layout { display: flex; min-height: calc(100vh - 64px); }
+
+        .sidebar {
+            width: 220px;
+            background: #ffffff;
+            border-right: 1px solid #e6ece9;
+            padding: 20px 14px;
+            flex-shrink: 0;
+        }
+
+        .nav-title {
+            font-size: 12px;
+            color: #9aa8a2;
+            letter-spacing: 2px;
+            padding: 0 12px 12px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 44px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #4e635b;
+            margin-bottom: 4px;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .nav-item:hover {
+            background: #f3f8f5;
+        }
+
+        .nav-item.active {
+            background: #e8f4ee;
+            color: #17624a;
+            font-weight: 600;
+        }
+
+        .nav-item .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #c4d2cc;
+        }
+
+        .nav-item.active .dot { background: #2a8a63; }
+
+        .nav-item .tag {
+            margin-left: auto;
+            font-size: 10px;
+            color: #a3b1ab;
+            border: 1px solid #e3eae6;
+            border-radius: 4px;
+            padding: 1px 5px;
+        }
+
+        .main {
+            flex: 1;
+            padding: 28px 32px;
+            max-width: 1120px;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #ffffff, #f0f9f4);
+            border: 1px solid #e1ede7;
+            border-radius: 16px;
+            padding: 26px 30px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .hero h1 {
+            font-size: 23px;
+            color: #173d2f;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .hero h1 span { color: #2a8a63; }
+
+        .hero p {
+            font-size: 14px;
+            color: #6f817a;
+            line-height: 1.7;
+        }
+
+        .hero-badge {
+            flex-shrink: 0;
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background: #e8f4ee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #2a8a63;
+            line-height: 1.5;
+        }
+
+        .hero-badge strong { font-size: 20px; }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e6ece9;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 6px 16px rgba(23, 61, 47, 0.04);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .card-title { font-size: 15px; font-weight: 600; color: #2b4238; }
+
+        .status {
+            font-size: 11px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            background: #e8f4ee;
+            color: #227a59;
+        }
+
+        .status.pending { background: #f2f3f4; color: #8c9993; }
+
+        .card-desc {
+            font-size: 13px;
+            color: #7b8c85;
+            line-height: 1.7;
+        }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e6ece9;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 18px 22px;
+            border-bottom: 1px solid #eef3f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-head h2 { font-size: 16px; color: #2b4238; }
+
+        .panel-head span { font-size: 12px; color: #9aa8a2; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th, td {
+            text-align: left;
+            padding: 14px 22px;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f4f2;
+        }
+
+        th {
+            color: #8b9a94;
+            font-weight: 500;
+            background: #fbfcfb;
+            width: 180px;
+        }
+
+        td { color: #34483f; }
+
+        tr:last-child th, tr:last-child td { border-bottom: none; }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 32px;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(20, 50, 39, 0.92);
+            color: #ffffff;
+            font-size: 13px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 99;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { padding: 22px 18px; }
+            .hero-badge { display: none; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">瑞</div>
+        瑞吉外卖
+        <small>管理端</small>
+    </div>
+    <div class="user-area">
+        <a class="topbar-link" href="/front/page/login/login.html" target="_blank">客户端入口</a>
+        <div class="user-avatar">👤</div>
+        <span id="welcomeName">管理员</span>
+        <button id="logoutBtn" class="btn-logout" type="button">退出登录</button>
+    </div>
+</header>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="nav-title">功能导航</div>
+        <div class="nav-item active"><span class="dot"></span>首页</div>
+        <a class="nav-item" href="/backend/page/password/password.html"><span class="dot"></span>修改密码<span class="tag">策略</span></a>
+        <div class="nav-item"><span class="dot"></span>分类管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>菜品管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>套餐管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>订单明细<span class="tag">后续</span></div>
+    </aside>
+
+    <main class="main">
+        <section class="hero">
+            <div>
+                <h1>欢迎回来，<span id="heroName">管理员</span></h1>
+                <p>员工端与客户端登录增强已完成：员工 5 次失败锁定、密码复杂性策略，<br>顾客手机号 + 六位随机验证码登录，两端使用独立 Session，可分别测试。</p>
+            </div>
+            <div class="hero-badge">
+                <strong>双端</strong>
+                <span>登录增强</span>
+            </div>
+        </section>
+
+        <section class="cards">
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">员工登录</span>
+                    <span class="status">已完成</span>
+                </div>
+                <p class="card-desc">账号密码校验、MD5 密码比对、Session 登录状态记录。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">登录失败锁定</span>
+                    <span class="status">新增</span>
+                </div>
+                <p class="card-desc">15 分钟内连续失败 5 次锁定 15 分钟，锁定期间正确密码也无法登录。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">密码复杂性策略</span>
+                    <span class="status">新增</span>
+                </div>
+                <p class="card-desc">设置 / 修改密码须同时包含英文字母和数字，登录页给出即时提示。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">客户端验证码登录</span>
+                    <span class="status">新增</span>
+                </div>
+                <p class="card-desc">六位随机验证码绑定手机号和会话，5 分钟有效，60 秒内不可重发。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">登录校验</span>
+                    <span class="status">已完成</span>
+                </div>
+                <p class="card-desc">LoginCheckFilter 按员工 / 顾客分别校验 Session，返回 NOTLOGIN 提示。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">员工退出</span>
+                    <span class="status">已完成</span>
+                </div>
+                <p class="card-desc">清除 Session 中的员工信息，前端清除本地缓存并跳转登录页。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">分类 / 菜品 / 套餐</span>
+                    <span class="status pending">后续章节</span>
+                </div>
+                <p class="card-desc">数据库表结构已就绪，可继续完成管理端其他模块。</p>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>当前登录员工</h2>
+                <span>数据来源：登录接口返回并保存于 localStorage</span>
+            </div>
+            <table>
+                <tr><th>员工 ID</th><td id="empId">-</td></tr>
+                <tr><th>用户名</th><td id="empUsername">-</td></tr>
+                <tr><th>姓名</th><td id="empName">-</td></tr>
+                <tr><th>手机号</th><td id="empPhone">-</td></tr>
+                <tr><th>账号状态</th><td id="empStatus">-</td></tr>
+            </table>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    (function () {
+        const employee = (function () {
+            try {
+                return JSON.parse(localStorage.getItem('employee') || 'null');
+            } catch (e) {
+                return null;
+            }
+        })();
+
+        // 前端登录状态校验：未登录（本地无员工信息）直接回到登录页
+        // 后端接口的登录校验由 LoginCheckFilter 完成
+        if (!employee) {
+            window.location.replace('/backend/page/login/login.html');
+            return;
+        }
+
+        function fillEmployeeInfo(data) {
+            if (!data) return;
+            document.getElementById('welcomeName').textContent = data.name || data.username || '管理员';
+            document.getElementById('heroName').textContent = data.name || data.username || '管理员';
+            document.getElementById('empId').textContent = data.id || '-';
+            document.getElementById('empUsername').textContent = data.username || '-';
+            document.getElementById('empName').textContent = data.name || '-';
+            document.getElementById('empPhone').textContent = data.phone || '-';
+            document.getElementById('empStatus').textContent = data.status === 1 ? '正常' : '禁用';
+        }
+
+        fillEmployeeInfo(employee);
+
+        const toast = document.getElementById('toast');
+        let toastTimer = null;
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 1800);
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '退出中...';
+            try {
+                const response = await fetch('/employee/logout', {method: 'POST'});
+                const result = await response.json();
+                if (result.code === 1 || result.msg === 'NOTLOGIN') {
+                    localStorage.removeItem('employee');
+                    window.location.href = '/backend/page/login/login.html';
+                    return;
+                }
+                showToast(result.msg || '退出失败');
+            } catch (error) {
+                console.error(error);
+                showToast('网络异常，请稍后重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '退出登录';
+            }
+        });
+    })();
+</script>
+</body>
+</html>

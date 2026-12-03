@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑞吉外卖 - 顾客登录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: linear-gradient(160deg, #fff3e2 0%, #ffd9b0 42%, #ffb26b 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            user-select: none;
+            opacity: 0.5;
+        }
+
+        .bubble-1 { width: 320px; height: 320px; top: -120px; right: -100px; background: rgba(255, 255, 255, 0.55); }
+        .bubble-2 { width: 220px; height: 220px; bottom: -80px; left: -60px; background: rgba(255, 255, 255, 0.4); }
+
+        .food {
+            position: absolute;
+            font-size: 52px;
+            opacity: 0.85;
+            user-select: none;
+            pointer-events: none;
+            filter: drop-shadow(0 10px 16px rgba(160, 90, 20, 0.2));
+        }
+
+        .food-1 { left: 12%; top: 18%; transform: rotate(-14deg); }
+        .food-2 { right: 10%; bottom: 16%; transform: rotate(12deg); font-size: 44px; }
+
+        .card {
+            position: relative;
+            z-index: 2;
+            width: 400px;
+            max-width: 100%;
+            background: #ffffff;
+            border-radius: 26px;
+            padding: 40px 36px 30px;
+            box-shadow: 0 30px 70px rgba(180, 96, 22, 0.25);
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 14px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #ffb03a, #ff7a00);
+            color: #ffffff;
+            font-size: 34px;
+            line-height: 70px;
+            text-align: center;
+            box-shadow: 0 14px 26px rgba(255, 122, 0, 0.35);
+        }
+
+        .brand h1 {
+            font-size: 25px;
+            color: #4a2c12;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .brand p {
+            font-size: 13px;
+            color: #b08d6d;
+            letter-spacing: 3px;
+        }
+
+        .form-item { margin-bottom: 18px; }
+
+        .form-item label {
+            display: block;
+            font-size: 13px;
+            color: #7a5a3e;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-item input {
+            width: 100%;
+            height: 48px;
+            padding: 0 16px;
+            font-size: 15px;
+            color: #3c2a1c;
+            background: #fbf7f2;
+            border: 1px solid #f0e2d2;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .form-item input::placeholder { color: #c2ad97; }
+
+        .form-item input:focus {
+            background: #ffffff;
+            border-color: #ff9b21;
+            box-shadow: 0 0 0 4px rgba(255, 155, 33, 0.15);
+        }
+
+        .code-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .code-row input { flex: 1; }
+
+        .btn-send {
+            flex-shrink: 0;
+            width: 128px;
+            height: 48px;
+            border: 1px solid #ffb03a;
+            border-radius: 12px;
+            background: #fff7ea;
+            color: #e06f00;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+        }
+
+        .btn-send:hover:not(:disabled) { background: #ffefd8; }
+        .btn-send:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .code-tip {
+            display: none;
+            margin: -4px 0 16px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #fff7ea;
+            border: 1px dashed #ffc97a;
+            font-size: 12px;
+            color: #a06a24;
+            line-height: 1.7;
+        }
+
+        .code-tip b {
+            font-size: 17px;
+            letter-spacing: 3px;
+            color: #e06f00;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #ffab2e, #ff7a00);
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: 5px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 14px 26px rgba(255, 122, 0, 0.32);
+        }
+
+        .btn-login:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 30px rgba(255, 122, 0, 0.4);
+        }
+
+        .btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .error-msg {
+            min-height: 22px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: #d94b3a;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #c2ad97;
+            line-height: 1.9;
+        }
+
+        .footer a { color: #e06f00; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 440px) {
+            .card { padding: 32px 24px 24px; }
+            .food { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="bubble bubble-1"></div>
+<div class="bubble bubble-2"></div>
+<div class="food food-1">🍜</div>
+<div class="food food-2">🧋</div>
+
+<main class="card">
+    <div class="brand">
+        <div class="logo">🍱</div>
+        <h1>瑞吉外卖</h1>
+        <p>顾客端登录</p>
+    </div>
+
+    <form id="loginForm" autocomplete="off" novalidate>
+        <div class="form-item">
+            <label for="phone">手机号</label>
+            <input id="phone" type="tel" placeholder="请输入 11 位手机号" maxlength="11">
+        </div>
+        <div class="form-item">
+            <label for="code">验证码</label>
+            <div class="code-row">
+                <input id="code" type="text" inputmode="numeric" placeholder="请输入六位验证码" maxlength="6">
+                <button id="sendBtn" class="btn-send" type="button">获取验证码</button>
+            </div>
+        </div>
+
+        <div id="codeTip" class="code-tip">
+            测试环境未接入短信：本次验证码为 <b id="codeValue">------</b><br>
+            5 分钟内有效，点击验证码可自动填入输入框。
+        </div>
+
+        <button id="loginBtn" class="btn-login" type="submit">登录 / 注册</button>
+        <p id="errorMsg" class="error-msg" role="alert"></p>
+    </form>
+
+    <div class="footer">
+        首次登录的手机号将自动注册为顾客账号<br>
+        <a href="/backend/page/login/login.html">员工管理入口 →</a>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const form = document.getElementById('loginForm');
+        const phoneInput = document.getElementById('phone');
+        const codeInput = document.getElementById('code');
+        const codeValue = document.getElementById('codeValue');
+        const codeTip = document.getElementById('codeTip');
+        const sendBtn = document.getElementById('sendBtn');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorMsg = document.getElementById('errorMsg');
+
+        const PHONE_PATTERN = /^1[3-9]\d{9}$/;
+        let countdownTimer = null;
+
+        function showError(message) {
+            errorMsg.textContent = message || '';
+        }
+
+        function startCountdown(seconds) {
+            clearInterval(countdownTimer);
+            let remain = Math.max(1, seconds);
+            sendBtn.disabled = true;
+            sendBtn.textContent = remain + ' 秒后重试';
+            countdownTimer = setInterval(function () {
+                remain -= 1;
+                if (remain <= 0) {
+                    clearInterval(countdownTimer);
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '获取验证码';
+                } else {
+                    sendBtn.textContent = remain + ' 秒后重试';
+                }
+            }, 1000);
+        }
+
+        // 点击验证码自动填入，方便实验测试
+        codeValue.addEventListener('click', function () {
+            codeInput.value = codeValue.textContent.trim();
+            codeInput.focus();
+        });
+
+        sendBtn.addEventListener('click', async function () {
+            const phone = phoneInput.value.trim();
+            if (!PHONE_PATTERN.test(phone)) {
+                showError('请输入正确的 11 位手机号');
+                phoneInput.focus();
+                return;
+            }
+
+            showError('');
+            sendBtn.disabled = true;
+            sendBtn.textContent = '发送中...';
+            try {
+                const response = await fetch('/user/sendMsg', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json;charset=UTF-8'},
+                    body: JSON.stringify({phone: phone})
+                });
+                const result = await response.json();
+
+                if (result.code === 1) {
+                    codeValue.textContent = result.data;
+                    codeTip.style.display = 'block';
+                    startCountdown(60);
+                    codeInput.focus();
+                    return;
+                }
+
+                showError(result.msg || '获取验证码失败');
+                // 后端提示“请 N 秒后再试”时，同步开始倒计时
+                const match = /(\d+)\s*秒/.exec(result.msg || '');
+                if (match) {
+                    startCountdown(parseInt(match[1], 10));
+                } else {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '获取验证码';
+                }
+            } catch (error) {
+                console.error(error);
+                showError('网络异常，请检查服务是否已启动');
+                sendBtn.disabled = false;
+                sendBtn.textContent = '获取验证码';
+            }
+        });
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            showError('');
+
+            const phone = phoneInput.value.trim();
+            const code = codeInput.value.trim();
+
+            if (!PHONE_PATTERN.test(phone)) {
+                showError('请输入正确的 11 位手机号');
+                phoneInput.focus();
+                return;
+            }
+            if (!/^\d{6}$/.test(code)) {
+                showError('请输入六位数字验证码');
+                codeInput.focus();
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            try {
+                const response = await fetch('/user/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json;charset=UTF-8'},
+                    body: JSON.stringify({phone: phone, code: code})
+                });
+                const result = await response.json();
+
+                if (result.code === 1) {
+                    localStorage.setItem('user', JSON.stringify(result.data));
+                    window.location.href = '/front/index.html';
+                    return;
+                }
+                showError(result.msg || '登录失败');
+            } catch (error) {
+                console.error(error);
+                showError('网络异常，请检查服务是否已启动');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录 / 注册';
+            }
+        });
+    })();
+</script>
+</body>
+</html>

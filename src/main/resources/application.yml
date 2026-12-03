@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: reggie_take_out
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "jdbc:mysql://localhost:3306/reggie?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+    username: root
+    password: ""
+  # 文件上传大小限制（后续菜品/套餐图片上传使用）
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+mybatis-plus:
+  configuration:
+    # 开启驼峰命名映射：id_number -> idNumber
+    map-underscore-to-camel-case: true
+    # 控制台打印 SQL，方便实验调试
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      # 主键使用雪花算法生成
+      id-type: assign_id
+
+# 瑞吉外卖自定义常量
+reggie:
+  # 文件上传保存路径（本章登录功能暂未使用）
+  path: ./upload/
+  login:
+    # 客户端登录验证码有效期（秒），默认 5 分钟
+    code-ttl-seconds: 300
+    # 同一会话两次获取验证码的最小间隔（秒），默认 60 秒
+    code-send-interval-seconds: 60

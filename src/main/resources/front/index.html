@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑞吉外卖 - 顾客端首页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: #fdf7ef;
+            color: #3c2a1c;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 62px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 22px;
+            background: linear-gradient(90deg, #ff9b21, #ff7a00);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(214, 108, 8, 0.25);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .brand .logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            text-align: center;
+            line-height: 38px;
+            font-size: 20px;
+        }
+
+        .brand small {
+            font-size: 11px;
+            font-weight: 400;
+            opacity: 0.8;
+            margin-left: 2px;
+        }
+
+        .user-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            line-height: 32px;
+            text-align: center;
+        }
+
+        .btn-logout {
+            height: 32px;
+            padding: 0 14px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 8px;
+            background: transparent;
+            color: #ffffff;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-logout:hover { background: rgba(255, 255, 255, 0.18); }
+        .btn-logout:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .wrap {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 24px 18px 40px;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            padding: 28px 26px;
+            margin-bottom: 18px;
+            background: linear-gradient(130deg, #ffb347, #ff8a1f 60%, #ff7a00);
+            color: #ffffff;
+            box-shadow: 0 16px 34px rgba(214, 108, 8, 0.22);
+        }
+
+        .hero h1 {
+            font-size: 23px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .hero p {
+            font-size: 13px;
+            line-height: 1.8;
+            opacity: 0.94;
+        }
+
+        .hero .food {
+            position: absolute;
+            right: 18px;
+            bottom: -8px;
+            font-size: 86px;
+            opacity: 0.28;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .badge-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 5px 11px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .feature {
+            background: #ffffff;
+            border: 1px solid #f3e4d2;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 8px 18px rgba(160, 90, 20, 0.06);
+        }
+
+        .feature .icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: #fff3e2;
+            text-align: center;
+            line-height: 44px;
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+
+        .feature h3 {
+            font-size: 15px;
+            margin-bottom: 6px;
+            color: #4a2c12;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feature h3 .tag {
+            font-size: 10px;
+            color: #b08d6d;
+            border: 1px solid #f0e2d2;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-weight: 400;
+        }
+
+        .feature p {
+            font-size: 12px;
+            color: #9b7f65;
+            line-height: 1.7;
+        }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #f3e4d2;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 18px rgba(160, 90, 20, 0.05);
+        }
+
+        .panel-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid #faf0e3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-head h2 { font-size: 15px; color: #4a2c12; }
+        .panel-head span { font-size: 11px; color: #b08d6d; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th, td {
+            text-align: left;
+            padding: 13px 20px;
+            font-size: 13px;
+            border-bottom: 1px solid #fbf3e8;
+        }
+
+        th {
+            width: 130px;
+            color: #a0836a;
+            font-weight: 500;
+            background: #fffdf9;
+        }
+
+        td { color: #5a3d24; }
+
+        tr:last-child th, tr:last-child td { border-bottom: none; }
+
+        .footer {
+            margin-top: 26px;
+            text-align: center;
+            font-size: 12px;
+            color: #c2ad97;
+            line-height: 1.9;
+        }
+
+        .footer a { color: #e06f00; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%) translateY(16px);
+            background: rgba(85, 49, 16, 0.92);
+            color: #ffffff;
+            font-size: 13px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 99;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 480px) {
+            .user-area span { display: none; }
+            .hero .food { font-size: 64px; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">🍱</div>
+        瑞吉外卖
+        <small>顾客端</small>
+    </div>
+    <div class="user-area">
+        <div class="user-avatar">😋</div>
+        <span id="welcomeName">顾客</span>
+        <button id="logoutBtn" class="btn-logout" type="button">退出登录</button>
+    </div>
+</header>
+
+<main class="wrap">
+    <section class="hero">
+        <h1>你好，<span id="heroName">顾客</span> 👋</h1>
+        <p>你已通过手机号 + 六位验证码登录成功。<br>验证码绑定当前会话，有效期 5 分钟，同一会话 60 秒内不可重复获取。</p>
+        <div class="badge-row">
+            <span class="badge">✅ 验证码登录</span>
+            <span class="badge">🔒 会话隔离</span>
+            <span class="badge">🎁 首次登录自动注册</span>
+        </div>
+        <div class="food">🍔</div>
+    </section>
+
+    <section class="grid">
+        <div class="feature">
+            <div class="icon">🍲</div>
+            <h3>菜单浏览<span class="tag">后续</span></h3>
+            <p>浏览菜品分类与菜品列表，选择喜欢的餐品。</p>
+        </div>
+        <div class="feature">
+            <div class="icon">🛒</div>
+            <h3>购物车<span class="tag">后续</span></h3>
+            <p>加入购物车并调整份数，结算时自动计算金额。</p>
+        </div>
+        <div class="feature">
+            <div class="icon">📦</div>
+            <h3>我的订单<span class="tag">后续</span></h3>
+            <p>查看历史订单与配送状态，一键再来一单。</p>
+        </div>
+        <div class="feature">
+            <div class="icon">📍</div>
+            <h3>收货地址<span class="tag">后续</span></h3>
+            <p>管理常用收货地址，设置默认地址。</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>当前登录顾客</h2>
+            <span>数据来源：/user/current（Session 校验）</span>
+        </div>
+        <table>
+            <tr><th>顾客 ID</th><td id="userId">-</td></tr>
+            <tr><th>昵称</th><td id="userName">-</td></tr>
+            <tr><th>手机号</th><td id="userPhone">-</td></tr>
+            <tr><th>注册时间</th><td id="userCreateTime">-</td></tr>
+            <tr><th>登录方式</th><td>手机号 + 验证码（测试环境验证码由后端直接返回）</td></tr>
+        </table>
+    </section>
+
+    <div class="footer">
+        第10章 Spring Boot 综合项目实战 · 客户端登录增强<br>
+        <a href="/backend/page/login/login.html">员工管理入口 →</a>
+    </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    (function () {
+        const cachedUser = (function () {
+            try {
+                return JSON.parse(localStorage.getItem('user') || 'null');
+            } catch (e) {
+                return null;
+            }
+        })();
+
+        if (!cachedUser) {
+            window.location.replace('/front/page/login/login.html');
+            return;
+        }
+
+        const toast = document.getElementById('toast');
+        let toastTimer = null;
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 1800);
+        }
+
+        function renderUser(user) {
+            document.getElementById('welcomeName').textContent = user.name || '顾客';
+            document.getElementById('heroName').textContent = user.name || '顾客';
+            document.getElementById('userId').textContent = user.id || '-';
+            document.getElementById('userName').textContent = user.name || '-';
+            document.getElementById('userPhone').textContent = user.phone || '-';
+            document.getElementById('userCreateTime').textContent = user.createTime || '-';
+        }
+
+        // 用后端 Session 校验登录状态，避免只依赖 localStorage
+        async function checkSession() {
+            try {
+                const response = await fetch('/user/current');
+                const result = await response.json();
+                if (result.code === 1) {
+                    localStorage.setItem('user', JSON.stringify(result.data));
+                    renderUser(result.data);
+                    return;
+                }
+                localStorage.removeItem('user');
+                window.location.replace('/front/page/login/login.html');
+            } catch (error) {
+                console.error(error);
+                // 网络异常时先用本地缓存渲染，不强制跳转
+                renderUser(cachedUser);
+                showToast('网络异常，部分信息可能不是最新');
+            }
+        }
+
+        renderUser(cachedUser);
+        checkSession();
+
+        document.getElementById('logoutBtn').addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '退出中...';
+            try {
+                const response = await fetch('/user/logout', {method: 'POST'});
+                const result = await response.json();
+                if (result.code === 1 || result.msg === 'NOTLOGIN') {
+                    localStorage.removeItem('user');
+                    window.location.href = '/front/page/login/login.html';
+                    return;
+                }
+                showToast(result.msg || '退出失败');
+            } catch (error) {
+                console.error(error);
+                showToast('网络异常，请稍后重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '退出登录';
+            }
+        });
+    })();
+</script>
+</body>
+</html>

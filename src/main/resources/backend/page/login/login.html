@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑞吉外卖 - 管理端登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #0d3b2e 0%, #17624a 48%, #2a8a63 100%);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 背景装饰 */
+        .deco {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.14;
+            background: #ffd166;
+            filter: blur(2px);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .deco-1 { width: 380px; height: 380px; top: -140px; left: -120px; }
+        .deco-2 { width: 260px; height: 260px; bottom: -100px; right: -70px; background: #ff9b21; }
+        .deco-3 { width: 130px; height: 130px; top: 16%; right: 14%; background: #7ce0b0; opacity: 0.18; }
+
+        .emoji {
+            position: absolute;
+            font-size: 54px;
+            opacity: 0.9;
+            user-select: none;
+            pointer-events: none;
+            filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25));
+        }
+
+        .emoji-1 { left: 12%; top: 22%; transform: rotate(-12deg); }
+        .emoji-2 { right: 13%; bottom: 20%; transform: rotate(10deg); }
+        .emoji-3 { left: 20%; bottom: 14%; font-size: 38px; transform: rotate(8deg); opacity: 0.75; }
+
+        .login-card {
+            position: relative;
+            z-index: 2;
+            width: 420px;
+            max-width: calc(100vw - 40px);
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 44px 44px 38px;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.32);
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .logo {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 14px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #ffb03a, #ff8a00);
+            color: #ffffff;
+            font-size: 34px;
+            font-weight: 700;
+            line-height: 68px;
+            text-align: center;
+            box-shadow: 0 12px 24px rgba(255, 138, 0, 0.35);
+        }
+
+        .brand h1 {
+            font-size: 26px;
+            color: #173d2f;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .brand p {
+            font-size: 14px;
+            color: #8a9a93;
+            letter-spacing: 4px;
+        }
+
+        .form-item {
+            margin-bottom: 20px;
+        }
+
+        .form-item label {
+            display: block;
+            font-size: 14px;
+            color: #4b5f57;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-item input {
+            width: 100%;
+            height: 48px;
+            padding: 0 16px;
+            font-size: 15px;
+            color: #24352e;
+            background: #f6f8f7;
+            border: 1px solid #e0e8e4;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .form-item input::placeholder {
+            color: #a9b6b0;
+        }
+
+        .form-item input:focus {
+            background: #ffffff;
+            border-color: #2a8a63;
+            box-shadow: 0 0 0 4px rgba(42, 138, 99, 0.13);
+        }
+
+        .tips {
+            font-size: 12px;
+            color: #9aa8a2;
+            margin: -4px 0 18px;
+        }
+
+        .tips b {
+            color: #2a8a63;
+            font-weight: 600;
+        }
+
+        /* 密码复杂性即时提示：纯数字或纯英文时显示，不阻止登录 */
+        .pwd-hint {
+            min-height: 18px;
+            margin: -8px 0 10px;
+            font-size: 12px;
+            color: #e08a00;
+            visibility: hidden;
+        }
+
+        .pwd-hint.show {
+            visibility: visible;
+        }
+
+        .btn-login {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2fa374, #17624a);
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 12px 24px rgba(23, 98, 74, 0.28);
+        }
+
+        .btn-login:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 28px rgba(23, 98, 74, 0.34);
+        }
+
+        .btn-login:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .error-msg {
+            min-height: 22px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: #e04f4f;
+            text-align: center;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #b0bcb7;
+            line-height: 1.9;
+        }
+
+        .footer a {
+            color: #2a8a63;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .login-card { padding: 34px 26px 28px; }
+            .emoji { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="deco deco-1"></div>
+<div class="deco deco-2"></div>
+<div class="deco deco-3"></div>
+<div class="emoji emoji-1">🍔</div>
+<div class="emoji emoji-2">🍱</div>
+<div class="emoji emoji-3">🥤</div>
+
+<main class="login-card">
+    <div class="brand">
+        <div class="logo">瑞</div>
+        <h1>瑞吉外卖</h1>
+        <p>管理端登录</p>
+    </div>
+
+    <form id="loginForm" autocomplete="off" novalidate>
+        <div class="form-item">
+            <label for="username">用户名</label>
+            <input id="username" name="username" type="text" placeholder="请输入用户名" maxlength="20">
+        </div>
+        <div class="form-item">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" placeholder="请输入密码" maxlength="20">
+        </div>
+        <p id="pwdHint" class="pwd-hint" role="status">密码复杂性太低，建议同时包含英文字母和数字</p>
+        <p class="tips">
+            测试账号：<b>admin / admin123</b>（管理员）<br>
+            锁定测试：<b>test01 / test1234</b>
+        </p>
+
+        <button id="loginBtn" class="btn-login" type="submit">登 录</button>
+        <p id="errorMsg" class="error-msg" role="alert"></p>
+    </form>
+
+    <div class="footer">
+        第10章 Spring Boot 综合项目实战 · 登录管理<br>
+        <a href="/front/page/login/login.html">我是顾客，前往客户端登录 →</a>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const form = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorMsg = document.getElementById('errorMsg');
+        const pwdHint = document.getElementById('pwdHint');
+
+        function showError(message) {
+            errorMsg.textContent = message || '';
+        }
+
+        /**
+         * 登录页密码复杂性提示：
+         * 输入纯数字或纯英文时显示“密码复杂性太低”，同时包含字母和数字时隐藏。
+         * 该提示只是辅助提醒，是否登录成功仍由后端按密码匹配和锁定状态判断。
+         */
+        function checkPasswordComplexity(value) {
+            if (!value) {
+                pwdHint.classList.remove('show');
+                return;
+            }
+            const hasLetter = /[A-Za-z]/.test(value);
+            const hasDigit = /\d/.test(value);
+            pwdHint.classList.toggle('show', !(hasLetter && hasDigit));
+        }
+
+        passwordInput.addEventListener('input', function () {
+            checkPasswordComplexity(this.value);
+        });
+
+        function setLoading(loading) {
+            loginBtn.disabled = loading;
+            loginBtn.textContent = loading ? '登录中...' : '登 录';
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            showError('');
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!username) {
+                showError('请输入用户名');
+                usernameInput.focus();
+                return;
+            }
+            if (!password) {
+                showError('请输入密码');
+                passwordInput.focus();
+                return;
+            }
+
+            setLoading(true);
+            try {
+                const response = await fetch('/employee/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json;charset=UTF-8'},
+                    body: JSON.stringify({username: username, password: password})
+                });
+                const result = await response.json();
+
+                if (result.code === 1) {
+                    // 登录成功，保存员工信息并进入后台首页
+                    localStorage.setItem('employee', JSON.stringify(result.data));
+                    window.location.href = '/backend/index.html';
+                    return;
+                }
+                showError(result.msg || '登录失败');
+            } catch (error) {
+                console.error(error);
+                showError('网络异常，请检查服务是否已启动');
+            } finally {
+                setLoading(false);
+            }
+        });
+    })();
+</script>
+</body>
+</html>
