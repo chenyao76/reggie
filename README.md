@@ -71,9 +71,13 @@ java -Dfile.encoding=UTF-8 -jar target/reggie_take_out-1.0-SNAPSHOT.jar
 | GET | `/admin/auth/current` | 无 | 当前员工 | 管理端 token |
 | POST | `/admin/auth/changePassword` | `{"oldPassword","newPassword"}` | 提示语 | 管理端 token |
 | POST | `/admin/auth/logout` | 无 | 提示语 | 管理端 token |
+| GET | `/admin/employee/{id}` | 路径参数 `id` | 指定员工账号（`password` 已置空） | 管理端 token |
 
 受保护接口在请求头携带：`Authorization: Bearer <token>`。
 旧路径 `/user/sendMsg`、`/user/login`、`/employee/login` 保留为兼容别名，返回同样的统一 Result。
+
+`/admin/employee/{id}` 复用 `EmployeeService.getById()`，返回前将 `password` 置空；
+不带令牌访问会被 `AuthInterceptor` 直接拦截，返回 `code=4001`。
 
 ---
 

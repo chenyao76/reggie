@@ -11,20 +11,18 @@ import com.itheima.reggie.entity.Employee;
 import com.itheima.reggie.service.EmployeeService;
 import com.itheima.reggie.vo.AdminLoginVO;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
 
 /**
- * 兼容旧路径的员工接口，内部委托给同一套 Service，返回同样的统一 Result。
- * 新代码请直接使用 {@link AdminAuthController}。
+ * 员工接口：保留旧路径兼容，同时提供管理端按编号查询员工账号接口。
+ * 认证相关逻辑请优先使用 {@link AdminAuthController}。
  */
-@Deprecated
 @RestController
-@RequestMapping("/employee")
 public class EmployeeController {
 
     private final EmployeeService employeeService;
@@ -35,14 +33,14 @@ public class EmployeeController {
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
-    @PostMapping("/login")
+    @PostMapping("/employee/login")
     public Result<AdminLoginVO> login(@Valid @RequestBody AdminLoginRequest request) {
         Employee employee = employeeService.login(request.getUsername(), request.getPassword());
         String token = jwtTokenProvider.createToken(employee.getId(), LoginIdentity.ROLE_ADMIN, employee.getUsername());
         return Result.success(new AdminLoginVO(token, employee));
     }
 
-    @GetMapping("/current")
+    @GetMapping("/employee/current")
     public Result<Employee> current() {
         Employee employee = employeeService.getById(LoginContext.requireId());
         if (employee == null) {
@@ -51,16 +49,32 @@ public class EmployeeController {
         return Result.success(employee);
     }
 
-    @PostMapping("/updatePassword")
+    @PostMapping("/employee/updatePassword")
     public Result<String> updatePassword(@Valid @RequestBody ChangePasswordRequest request) {
         employeeService.changePassword(LoginContext.requireId(),
                 request.getOldPassword(), request.getNewPassword());
         return Result.success("密码修改成功，请使用新密码重新登录");
     }
 
-    @PostMapping("/logout")
+    @PostMapping("/employee/logout")
     public Result<String> logout() {
         LoginContext.clear();
         return Result.success("退出成功");
+    }
+
+    /**
+     * 按编号查询员工账号。
+     *
+     * <p>路径位于 /admin/**，由管理端 JWT 拦截器保护：必须携带合法管理端 token；
+     * 不带令牌会被拦截器直接挡下并返回 code=4001。Service 层复用已有的 getById()，
+     * 返回前显式清空 password，避免 BCrypt 哈希随响应泄露。</p>
+     */
+    @GetMapping("/admin/employee/{id}")
+    public Result<Employee> getById(@PathVariable Long id) {
+        Employee employee = employeeService.getById(id);
+        if (employee != null) {
+            employee.setPassword(null);
+        }
+        return Result.success(employee);
     }
 }

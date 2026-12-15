@@ -113,3 +113,13 @@ Content-Type: application/json;charset=UTF-8
 Authorization: Bearer {{adminToken}}
 
 {"oldPassword": "", "newPassword": "admin456"}
+
+### 补充 A. 按编号查询员工（成功 200，data 中 password 为 null）
+GET {{base}}/admin/employee/1
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 补充 B. 不带令牌查询员工（被管理端拦截器挡下 → 4001）
+GET {{base}}/admin/employee/1
+Content-Type: application/json;charset=UTF-8
+
