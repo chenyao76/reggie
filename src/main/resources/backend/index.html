@@ -344,7 +344,7 @@
         <section class="hero">
             <div>
                 <h1>欢迎回来，<span id="heroName">管理员</span></h1>
-                <p>员工端与客户端登录增强已完成：员工 5 次失败锁定、密码复杂性策略，<br>顾客手机号 + 六位随机验证码登录，两端使用独立 Session，可分别测试。</p>
+                <p>双端认证已升级：员工 5 次失败锁定、BCrypt 密码哈希，<br>顾客手机号 + 六位验证码登录自动注册，两端 JWT 使用不同密钥，可分别测试。</p>
             </div>
             <div class="hero-badge">
                 <strong>双端</strong>
@@ -358,7 +358,7 @@
                     <span class="card-title">员工登录</span>
                     <span class="status">已完成</span>
                 </div>
-                <p class="card-desc">账号密码校验、MD5 密码比对、Session 登录状态记录。</p>
+                <p class="card-desc">账号密码校验、BCrypt 密码比对、管理端专用 JWT 签发。</p>
             </div>
             <div class="card">
                 <div class="card-head">
@@ -386,14 +386,14 @@
                     <span class="card-title">登录校验</span>
                     <span class="status">已完成</span>
                 </div>
-                <p class="card-desc">LoginCheckFilter 按员工 / 顾客分别校验 Session，返回 NOTLOGIN 提示。</p>
+                <p class="card-desc">AuthInterceptor 按路径选择用户端 / 管理端 JWT 密钥验签，未登录统一返回 code=4001。</p>
             </div>
             <div class="card">
                 <div class="card-head">
                     <span class="card-title">员工退出</span>
                     <span class="status">已完成</span>
                 </div>
-                <p class="card-desc">清除 Session 中的员工信息，前端清除本地缓存并跳转登录页。</p>
+                <p class="card-desc">前端删除本地 JWT，并调用退出接口清除 ThreadLocal 身份。</p>
             </div>
             <div class="card">
                 <div class="card-head">
@@ -432,11 +432,19 @@
             }
         })();
 
-        // 前端登录状态校验：未登录（本地无员工信息）直接回到登录页
-        // 后端接口的登录校验由 LoginCheckFilter 完成
-        if (!employee) {
+        const token = localStorage.getItem('adminToken');
+        // 未保存管理端 JWT 直接回到登录页；后端由 AuthInterceptor 校验
+        if (!employee || !token) {
             window.location.replace('/backend/page/login/login.html');
             return;
+        }
+
+        // 所有受保护接口统一携带 JWT；前端只判断 code 是否为 200
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json;charset=UTF-8',
+                'Authorization': 'Bearer ' + token
+            };
         }
 
         function fillEmployeeInfo(data) {
@@ -469,10 +477,14 @@
             btn.disabled = true;
             btn.textContent = '退出中...';
             try {
-                const response = await fetch('/employee/logout', {method: 'POST'});
+                const response = await fetch('/admin/auth/logout', {
+                    method: 'POST',
+                    headers: authHeaders()
+                });
                 const result = await response.json();
-                if (result.code === 1 || result.msg === 'NOTLOGIN') {
+                if (result.code === 200) {
                     localStorage.removeItem('employee');
+                    localStorage.removeItem('adminToken');
                     window.location.href = '/backend/page/login/login.html';
                     return;
                 }

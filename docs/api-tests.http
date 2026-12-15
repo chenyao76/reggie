@@ -1,0 +1,115 @@
+### 瑞吉外卖双端认证 —— 17 条测试请求
+### 使用方法：IntelliJ IDEA 打开本文件，点击每个 request 旁边的绿色箭头，**按编号顺序执行**。
+### 第 1、5、12 条会自动把验证码 / token 保存到客户端变量，后续请求直接引用。
+### 所有响应的 HTTP 状态均为 200，业务结果只看 body 中的 code：200 成功 / 400 参数为空 / 4001 业务失败。
+
+@base = http://localhost:8080
+@phone = 13800001111
+@userCode = 000000
+@userToken =
+@adminToken =
+
+### 1. 用户端：获取验证码（成功 200，演示模式回显验证码，保存为变量）
+POST {{base}}/user/auth/sendCode
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}"}
+
+> {% client.global.set("userCode", response.body.data.value); %}
+
+### 2. 用户端：手机号没填（必填为空 → 400）
+POST {{base}}/user/auth/sendCode
+Content-Type: application/json;charset=UTF-8
+
+{"phone": ""}
+
+### 3. 用户端：手机号格式不对（填了但格式错 → 4001）
+POST {{base}}/user/auth/sendCode
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "12345"}
+
+### 4. 用户端：60 秒内重复发码（业务失败 → 4001）
+POST {{base}}/user/auth/sendCode
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}"}
+
+### 5. 用户端：手机号 + 验证码登录（成功 200，新手机号自动注册，保存用户 token）
+POST {{base}}/user/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}", "code": "{{userCode}}"}
+
+> {% client.global.set("userToken", response.body.data.token); %}
+
+### 6. 用户端：验证码没填（必填为空 → 400）
+POST {{base}}/user/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}", "code": ""}
+
+### 7. 用户端：验证码格式不对（必须是 6 位数字 → 4001）
+POST {{base}}/user/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}", "code": "abc"}
+
+### 8. 用户端：验证码错误（业务失败 → 4001）
+POST {{base}}/user/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"phone": "{{phone}}", "code": "000000"}
+
+### 9. 用户端：未携带 token 访问当前用户（未登录 → 4001）
+GET {{base}}/user/auth/current
+Content-Type: application/json;charset=UTF-8
+
+### 10. 用户端：携带 token 访问当前用户（成功 200）
+GET {{base}}/user/auth/current
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{userToken}}
+
+### 11. 隔离验证：拿用户 token 访问管理端接口（双密钥隔离 → 4001）
+GET {{base}}/admin/auth/current
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{userToken}}
+
+### 12. 管理端：账号密码登录（成功 200，保存管理端 token）
+POST {{base}}/admin/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"username": "admin", "password": "admin123"}
+
+> {% client.global.set("adminToken", response.body.data.token); %}
+
+### 13. 管理端：用户名没填（必填为空 → 400）
+POST {{base}}/admin/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"username": "", "password": "admin123"}
+
+### 14. 管理端：密码错误（业务失败 → 4001）
+POST {{base}}/admin/auth/login
+Content-Type: application/json;charset=UTF-8
+
+{"username": "admin", "password": "wrongpass"}
+
+### 15. 管理端：携带 token 获取当前员工（成功 200）
+GET {{base}}/admin/auth/current
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 16. 管理端：修改密码，新密码为纯数字（复杂性不足 → 4001）
+POST {{base}}/admin/auth/changePassword
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"oldPassword": "admin123", "newPassword": "123456"}
+
+### 17. 管理端：修改密码，原密码没填（必填为空 → 400）
+POST {{base}}/admin/auth/changePassword
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"oldPassword": "", "newPassword": "admin456"}

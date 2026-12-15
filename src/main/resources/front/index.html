@@ -314,7 +314,7 @@
     <section class="panel">
         <div class="panel-head">
             <h2>当前登录顾客</h2>
-            <span>数据来源：/user/current（Session 校验）</span>
+            <span>数据来源：/user/auth/current（JWT 校验）</span>
         </div>
         <table>
             <tr><th>顾客 ID</th><td id="userId">-</td></tr>
@@ -343,9 +343,18 @@
             }
         })();
 
-        if (!cachedUser) {
+        const token = localStorage.getItem('userToken');
+        if (!cachedUser || !token) {
             window.location.replace('/front/page/login/login.html');
             return;
+        }
+
+        // 所有受保护接口统一携带 JWT；前端只判断 code 是否为 200
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json;charset=UTF-8',
+                'Authorization': 'Bearer ' + token
+            };
         }
 
         const toast = document.getElementById('toast');
@@ -369,17 +378,18 @@
             document.getElementById('userCreateTime').textContent = user.createTime || '-';
         }
 
-        // 用后端 Session 校验登录状态，避免只依赖 localStorage
-        async function checkSession() {
+        // 用 JWT 校验登录状态，避免只依赖 localStorage
+        async function checkLogin() {
             try {
-                const response = await fetch('/user/current');
+                const response = await fetch('/user/auth/current', {headers: authHeaders()});
                 const result = await response.json();
-                if (result.code === 1) {
+                if (result.code === 200) {
                     localStorage.setItem('user', JSON.stringify(result.data));
                     renderUser(result.data);
                     return;
                 }
                 localStorage.removeItem('user');
+                localStorage.removeItem('userToken');
                 window.location.replace('/front/page/login/login.html');
             } catch (error) {
                 console.error(error);
@@ -390,17 +400,21 @@
         }
 
         renderUser(cachedUser);
-        checkSession();
+        checkLogin();
 
         document.getElementById('logoutBtn').addEventListener('click', async function () {
             const btn = this;
             btn.disabled = true;
             btn.textContent = '退出中...';
             try {
-                const response = await fetch('/user/logout', {method: 'POST'});
+                const response = await fetch('/user/auth/logout', {
+                    method: 'POST',
+                    headers: authHeaders()
+                });
                 const result = await response.json();
-                if (result.code === 1 || result.msg === 'NOTLOGIN') {
+                if (result.code === 200) {
                     localStorage.removeItem('user');
+                    localStorage.removeItem('userToken');
                     window.location.href = '/front/page/login/login.html';
                     return;
                 }

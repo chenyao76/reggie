@@ -18,7 +18,7 @@ public class ReggieApplication {
     public static void main(String[] args) {
         SpringApplication.run(ReggieApplication.class, args);
         log.info("瑞吉外卖项目启动成功");
-        log.info("员工端登录：http://localhost:8080/backend/page/login/login.html");
-        log.info("顾客端登录：http://localhost:8080/front/page/login/login.html");
+        log.info("管理端登录：http://localhost:8080/backend/page/login/login.html（接口 /admin/auth/login）");
+        log.info("用户端登录：http://localhost:8080/front/page/login/login.html（接口 /user/auth/login）");
     }
 }

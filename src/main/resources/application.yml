@@ -29,10 +29,25 @@ mybatis-plus:
 
 # 瑞吉外卖自定义常量
 reggie:
-  # 文件上传保存路径（本章登录功能暂未使用）
+  # 文件上传保存路径（后续菜品/套餐图片上传使用）
   path: ./upload/
+
+  # 演示模式：为方便课堂跑通流程，发码接口在 data 中回显验证码。
+  # 上线前必须改为 false，并通过短信下发验证码。
+  demo:
+    enabled: true
+
   login:
     # 客户端登录验证码有效期（秒），默认 5 分钟
     code-ttl-seconds: 300
-    # 同一会话两次获取验证码的最小间隔（秒），默认 60 秒
+    # 同一手机号两次获取验证码的最小间隔（秒），默认 60 秒
     code-send-interval-seconds: 60
+
+  jwt:
+    # 双密钥：用户端 token 用 user-secret 签名，管理端 token 用 admin-secret 签名。
+    # 两把密钥不同，顾客 token 无法伪装成员工 token（反之亦然）。
+    # HS256 要求密钥不少于 32 字节，生产环境请替换为自己的随机字符串。
+    user-secret: "reggie-user-secret-2026-classroom-demo-key"
+    admin-secret: "reggie-admin-secret-2026-classroom-demo-key"
+    # token 有效期（秒），默认 12 小时
+    expire-seconds: 43200

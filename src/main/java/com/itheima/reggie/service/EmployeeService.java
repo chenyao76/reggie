@@ -4,27 +4,19 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.itheima.reggie.entity.Employee;
 
 /**
- * 员工 Service 接口
- * 继承 IService 后即可使用 MyBatis-Plus 提供的通用业务层方法
+ * 管理端员工 Service。
  */
 public interface EmployeeService extends IService<Employee> {
 
     /**
-     * 员工登录：校验密码与账号锁定状态，并维护连续失败次数。
+     * 账号密码登录：BCrypt 校验，维护 15 分钟内连续 5 次失败锁定 15 分钟的规则。
      *
-     * @param username    用户名
-     * @param rawPassword 页面提交的明文密码
-     * @return 登录成功的员工
-     * @throws com.itheima.reggie.common.BusinessException 登录失败、账号被锁定或被禁用
+     * @throws com.itheima.reggie.common.BusinessException 400 用户名为空；4001 密码错误/锁定/禁用
      */
     Employee login(String username, String rawPassword);
 
     /**
-     * 修改员工密码，新密码须符合 {@link com.itheima.reggie.common.EmployeePasswordPolicy}。
-     *
-     * @param employeeId  当前登录员工 id
-     * @param oldPassword 原密码（明文）
-     * @param newPassword 新密码（明文）
+     * 修改密码：BCrypt 校验原密码，新密码必须符合复杂性策略并重新哈希。
      */
-    void updatePassword(Long employeeId, String oldPassword, String newPassword);
+    void changePassword(Long employeeId, String oldPassword, String newPassword);
 }

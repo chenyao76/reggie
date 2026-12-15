@@ -3,6 +3,8 @@
 -- 对应《第10章 Spring Boot综合项目实战——瑞吉外卖》10.2.2 数据库环境搭建
 -- 数据库：MySQL 8.x
 -- 说明：脚本会重建下列数据表，请在初始化阶段执行
+-- 认证约定：员工密码使用 BCrypt 哈希；顾客手机号 + 验证码登录，首次登录自动注册
+-- 初始账号：admin / admin123，test01 / test1234
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `reggie` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
@@ -19,7 +21,7 @@ CREATE TABLE `employee` (
   `id` bigint NOT NULL COMMENT '主键',
   `name` varchar(32) NOT NULL COMMENT '姓名',
   `username` varchar(32) NOT NULL COMMENT '用户名',
-  `password` varchar(64) NOT NULL COMMENT '密码（MD5加密）',
+  `password` varchar(64) NOT NULL COMMENT '密码（BCrypt哈希，60位）',
   `phone` varchar(11) NOT NULL COMMENT '手机号',
   `sex` char(2) NOT NULL COMMENT '性别（1男 0女）',
   `id_number` varchar(18) NOT NULL COMMENT '身份证号',
@@ -245,9 +247,9 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ----------------------------
 -- 初始化数据：员工账号
 -- 初始管理员密码 admin123（同时包含英文字母和数字，符合密码复杂性策略）
--- admin123 的 MD5 值：0192023a7bbd73250516f069df18b500
+-- 密码列保存 BCrypt 哈希（由 BCryptPasswordEncoder(strength=10) 预生成）
 -- 测试员工密码 test1234，便于验证“5 次失败锁定”而不影响管理员账号
 -- ----------------------------
 INSERT INTO `employee` (`id`, `name`, `username`, `password`, `phone`, `sex`, `id_number`, `status`, `failed_attempts`, `first_fail_time`, `lock_until`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-(1, '管理员', 'admin', '0192023a7bbd73250516f069df18b500', '13800138000', '1', '110101199001011234', 1, 0, NULL, NULL, NOW(), NOW(), 1, 1),
-(2, '测试员工', 'test01', '16d7a4fca7442dda3ad93c9a726597e4', '13800138001', '1', '110101199202022345', 1, 0, NULL, NULL, NOW(), NOW(), 1, 1);
+(1, '管理员', 'admin', '$2a$10$QLYbFUHks/5Hr1jO04sXP.GuvpIPfJ5FGCi9sRf5zmlQxZGiIdvGO', '13800138000', '1', '110101199001011234', 1, 0, NULL, NULL, NOW(), NOW(), 1, 1),
+(2, '测试员工', 'test01', '$2a$10$/5MX5nzOE4S58./kxt9sSuvY/2G8XjA/d0R9aCxh5DD.O8BLexPZm', '13800138001', '1', '110101199202022345', 1, 0, NULL, NULL, NOW(), NOW(), 1, 1);

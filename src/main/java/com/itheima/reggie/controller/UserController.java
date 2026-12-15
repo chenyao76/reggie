@@ -1,87 +1,72 @@
 package com.itheima.reggie.controller;
 
-import com.itheima.reggie.common.R;
+import com.itheima.reggie.common.JwtTokenProvider;
+import com.itheima.reggie.common.LoginContext;
+import com.itheima.reggie.common.LoginIdentity;
+import com.itheima.reggie.common.Result;
+import com.itheima.reggie.dto.SendCodeRequest;
+import com.itheima.reggie.dto.UserLoginRequest;
 import com.itheima.reggie.entity.User;
 import com.itheima.reggie.service.UserService;
 import com.itheima.reggie.service.UserVerificationService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.itheima.reggie.vo.UserLoginVO;
+import com.itheima.reggie.vo.VerificationCodeVO;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import java.util.Map;
+import javax.validation.Valid;
 
 /**
- * 客户端（顾客）登录与账号相关接口
+ * 兼容旧路径的顾客接口，内部委托给同一套 Service，返回同样的统一 Result。
+ * 新代码请直接使用 {@link UserAuthController}。
  */
-@Slf4j
+@Deprecated
 @RestController
 @RequestMapping("/user")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+    private final UserVerificationService verificationService;
+    private final JwtTokenProvider jwtTokenProvider;
 
-    @Autowired
-    private UserVerificationService userVerificationService;
+    @Value("${reggie.demo.enabled:true}")
+    private boolean demoMode;
 
-    /**
-     * 获取登录验证码。
-     * 实验环境没有接入短信服务，验证码通过 data 字段直接返回给页面展示。
-     */
+    public UserController(UserService userService,
+                          UserVerificationService verificationService,
+                          JwtTokenProvider jwtTokenProvider) {
+        this.userService = userService;
+        this.verificationService = verificationService;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
+
     @PostMapping("/sendMsg")
-    public R<String> sendMsg(@RequestBody Map<String, String> params, HttpSession session) {
-        String phone = params.get("phone");
-        String code = userVerificationService.sendCode(phone, session);
-        log.info("已为手机号 {} 生成登录验证码 {}", phone, code);
-        return R.success(code);
+    public Result<VerificationCodeVO> sendMsg(@Valid @RequestBody SendCodeRequest request) {
+        String code = verificationService.sendCode(request.getPhone());
+        return Result.success(new VerificationCodeVO(
+                demoMode ? code : null, demoMode, verificationService.getCodeTtlSeconds()));
     }
 
-    /**
-     * 顾客登录：手机号 + 验证码。
-     * 验证码通过后按手机号查询用户，不存在则自动注册；登录成功将用户 id 存入 Session。
-     */
     @PostMapping("/login")
-    public R<User> login(@RequestBody Map<String, String> params, HttpSession session) {
-        String phone = params.get("phone");
-        String code = params.get("code");
-
-        userVerificationService.verifyCode(phone, code, session);
-
-        User user = userService.loginByPhone(phone);
-        session.setAttribute("user", user.getId());
-        log.info("顾客 {}（手机号 {}）验证码登录成功，id={}", user.getName(), phone, user.getId());
-        return R.success(user);
+    public Result<UserLoginVO> login(@Valid @RequestBody UserLoginRequest request) {
+        verificationService.verifyCode(request.getPhone(), request.getCode());
+        User user = userService.loginByPhone(request.getPhone());
+        String token = jwtTokenProvider.createToken(user.getId(), LoginIdentity.ROLE_USER, user.getPhone());
+        return Result.success(new UserLoginVO(token, user));
     }
 
-    /**
-     * 获取当前登录的顾客信息（用于客户端首页校验会话）
-     */
     @GetMapping("/current")
-    public R<User> current(HttpSession session) {
-        Long userId = (Long) session.getAttribute("user");
-        if (userId == null) {
-            return R.error("NOTLOGIN");
-        }
-        User user = userService.getById(userId);
-        if (user == null) {
-            session.removeAttribute("user");
-            return R.error("用户不存在，请重新登录");
-        }
-        return R.success(user);
+    public Result<User> current() {
+        return Result.success(userService.getById(LoginContext.requireId()));
     }
 
-    /**
-     * 顾客退出登录
-     */
     @PostMapping("/logout")
-    public R<String> logout(HttpServletRequest request) {
-        request.getSession().removeAttribute("user");
-        return R.success("退出成功");
+    public Result<String> logout() {
+        LoginContext.clear();
+        return Result.success("退出成功");
     }
 }

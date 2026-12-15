@@ -1,82 +1,66 @@
 package com.itheima.reggie.controller;
 
-import com.itheima.reggie.common.R;
+import com.itheima.reggie.common.BusinessException;
+import com.itheima.reggie.common.JwtTokenProvider;
+import com.itheima.reggie.common.LoginContext;
+import com.itheima.reggie.common.LoginIdentity;
+import com.itheima.reggie.common.Result;
+import com.itheima.reggie.dto.AdminLoginRequest;
+import com.itheima.reggie.dto.ChangePasswordRequest;
 import com.itheima.reggie.entity.Employee;
 import com.itheima.reggie.service.EmployeeService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.util.StringUtils;
+import com.itheima.reggie.vo.AdminLoginVO;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;
-import java.util.Map;
+import javax.validation.Valid;
 
 /**
- * 员工管理
+ * 兼容旧路径的员工接口，内部委托给同一套 Service，返回同样的统一 Result。
+ * 新代码请直接使用 {@link AdminAuthController}。
  */
-@Slf4j
+@Deprecated
 @RestController
 @RequestMapping("/employee")
 public class EmployeeController {
 
-    @Autowired
-    private EmployeeService employeeService;
+    private final EmployeeService employeeService;
+    private final JwtTokenProvider jwtTokenProvider;
 
-    /**
-     * 员工登录
-     * 1. 根据用户名查询员工
-     * 2. 校验账号是否处于锁定状态（锁定期间正确密码也无法登录）
-     * 3. 比对 MD5 密码，失败时累计次数，15 分钟内连续 5 次则锁定 15 分钟
-     * 4. 登录成功后将员工 id 存入 Session，并清零失败记录
-     */
+    public EmployeeController(EmployeeService employeeService, JwtTokenProvider jwtTokenProvider) {
+        this.employeeService = employeeService;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
+
     @PostMapping("/login")
-    public R<Employee> login(HttpServletRequest request, @RequestBody Employee employee) {
-        String username = employee.getUsername();
-        String password = employee.getPassword();
-
-        if (!StringUtils.hasLength(username) || !StringUtils.hasLength(password)) {
-            return R.error("用户名或密码不能为空");
-        }
-
-        Employee emp = employeeService.login(username, password);
-
-        request.getSession().setAttribute("employee", emp.getId());
-        log.info("员工 {} 登录成功，id={}", emp.getUsername(), emp.getId());
-        return R.success(emp);
+    public Result<AdminLoginVO> login(@Valid @RequestBody AdminLoginRequest request) {
+        Employee employee = employeeService.login(request.getUsername(), request.getPassword());
+        String token = jwtTokenProvider.createToken(employee.getId(), LoginIdentity.ROLE_ADMIN, employee.getUsername());
+        return Result.success(new AdminLoginVO(token, employee));
     }
 
-    /**
-     * 修改密码（登录后可用）。
-     * 新密码由后端按 EmployeePasswordPolicy 校验：须同时包含英文字母和数字。
-     * 修改成功后清除当前会话，要求员工使用新密码重新登录。
-     */
+    @GetMapping("/current")
+    public Result<Employee> current() {
+        Employee employee = employeeService.getById(LoginContext.requireId());
+        if (employee == null) {
+            throw new BusinessException("员工不存在，请重新登录");
+        }
+        return Result.success(employee);
+    }
+
     @PostMapping("/updatePassword")
-    public R<String> updatePassword(HttpServletRequest request, @RequestBody Map<String, String> params) {
-        Long employeeId = (Long) request.getSession().getAttribute("employee");
-        if (employeeId == null) {
-            return R.error("NOTLOGIN");
-        }
-        String oldPassword = params.get("oldPassword");
-        String newPassword = params.get("newPassword");
-        if (!StringUtils.hasLength(oldPassword) || !StringUtils.hasLength(newPassword)) {
-            return R.error("原密码和新密码不能为空");
-        }
-
-        employeeService.updatePassword(employeeId, oldPassword, newPassword);
-        request.getSession().removeAttribute("employee");
-        log.info("员工 id={} 修改密码成功，当前会话已失效", employeeId);
-        return R.success("密码修改成功，请重新登录");
+    public Result<String> updatePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        employeeService.changePassword(LoginContext.requireId(),
+                request.getOldPassword(), request.getNewPassword());
+        return Result.success("密码修改成功，请使用新密码重新登录");
     }
 
-    /**
-     * 员工退出：清除 Session 中保存的登录状态
-     */
     @PostMapping("/logout")
-    public R<String> logout(HttpServletRequest request) {
-        request.getSession().removeAttribute("employee");
-        return R.success("退出成功");
+    public Result<String> logout() {
+        LoginContext.clear();
+        return Result.success("退出成功");
     }
 }

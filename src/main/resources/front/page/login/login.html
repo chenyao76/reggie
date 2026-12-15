@@ -300,15 +300,15 @@
             sendBtn.disabled = true;
             sendBtn.textContent = '发送中...';
             try {
-                const response = await fetch('/user/sendMsg', {
+                const response = await fetch('/user/auth/sendCode', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json;charset=UTF-8'},
                     body: JSON.stringify({phone: phone})
                 });
                 const result = await response.json();
 
-                if (result.code === 1) {
-                    codeValue.textContent = result.data;
+                if (result.code === 200) {
+                    codeValue.textContent = result.data.value;
                     codeTip.style.display = 'block';
                     startCountdown(60);
                     codeInput.focus();
@@ -353,15 +353,16 @@
             loginBtn.disabled = true;
             loginBtn.textContent = '登录中...';
             try {
-                const response = await fetch('/user/login', {
+                const response = await fetch('/user/auth/login', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json;charset=UTF-8'},
                     body: JSON.stringify({phone: phone, code: code})
                 });
                 const result = await response.json();
 
-                if (result.code === 1) {
-                    localStorage.setItem('user', JSON.stringify(result.data));
+                if (result.code === 200) {
+                    localStorage.setItem('userToken', result.data.token);
+                    localStorage.setItem('user', JSON.stringify(result.data.user));
                     window.location.href = '/front/index.html';
                     return;
                 }

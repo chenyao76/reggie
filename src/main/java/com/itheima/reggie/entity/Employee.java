@@ -28,7 +28,7 @@ public class Employee implements Serializable {
     /** 用户名 */
     private String username;
 
-    /** 密码（MD5 加密后的密文）：只允许前端提交，不允许序列化返回给前端 */
+    /** 密码（BCrypt 哈希）：只允许前端提交，不允许序列化返回给前端 */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
