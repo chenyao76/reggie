@@ -4,6 +4,7 @@ import com.itheima.reggie.common.JacksonObjectMapper;
 import com.itheima.reggie.interceptor.AuthInterceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -30,8 +31,14 @@ public class WebMvcConfig extends WebMvcConfigurationSupport {
      */
     @Override
     protected void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/backend/**").addResourceLocations("classpath:/backend/");
-        registry.addResourceHandler("/front/**").addResourceLocations("classpath:/front/");
+        // 静态资源禁用浏览器缓存，避免页面更新后仍显示旧版本（开发/教学环境适用）
+        CacheControl noCache = CacheControl.noStore();
+        registry.addResourceHandler("/backend/**")
+                .addResourceLocations("classpath:/backend/")
+                .setCacheControl(noCache);
+        registry.addResourceHandler("/front/**")
+                .addResourceLocations("classpath:/front/")
+                .setCacheControl(noCache);
     }
 
     /**
