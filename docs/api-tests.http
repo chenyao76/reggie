@@ -147,3 +147,38 @@ Authorization: Bearer {{adminToken}}
 GET {{base}}/admin/employee?name=管理员&status=1
 Content-Type: application/json;charset=UTF-8
 
+### 批量启停 —— H. 批量停用（status=0，成功 200；控制台打印被停用账号明细）
+### 先执行补充 E 拿到员工 id，再填入 ids。前端路径为 /employee/status/0，受管理端 token 保护。
+POST {{base}}/employee/status/0
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"ids": [2, 3]}
+
+### 批量启停 —— I. 批量启用（status=1，成功 200）
+POST {{base}}/employee/status/1
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"ids": [2, 3]}
+
+### 批量启停 —— J. ids 为空（必填为空 → 400）
+POST {{base}}/employee/status/0
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"ids": []}
+
+### 批量启停 —— K. status 非法（status=2 → 4001）
+POST {{base}}/employee/status/2
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+{"ids": [2, 3]}
+
+### 批量启停 —— L. 不带令牌调用（被管理端拦截器挡下 → 4001）
+POST {{base}}/employee/status/0
+Content-Type: application/json;charset=UTF-8
+
+{"ids": [2, 3]}
+

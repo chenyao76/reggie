@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.itheima.reggie.common.BusinessException;
 import com.itheima.reggie.common.EmployeePasswordPolicy;
+import com.itheima.reggie.common.LoginContext;
 import com.itheima.reggie.common.ResultCode;
 import com.itheima.reggie.entity.Employee;
 import com.itheima.reggie.mapper.EmployeeMapper;
@@ -15,7 +16,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 管理端员工登录与密码管理。
@@ -127,6 +132,54 @@ public class EmployeeServiceImpl extends ServiceImpl<EmployeeMapper, Employee> i
                 .eq(status != null, Employee::getStatus, status)
                 .orderByDesc(Employee::getId);
         return list(queryWrapper);
+    }
+
+    @Override
+    public int updateStatusBatch(List<Long> ids, Integer status) {
+        if (status == null || status != 0 && status != 1) {
+            throw new BusinessException("状态值不正确，仅支持 0（禁用）或 1（正常）");
+        }
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_EMPTY.getCode(), "请选择要操作的员工");
+        }
+
+        // 去空、去重并保持顺序，避免同一员工被更新多次
+        Set<Long> idSet = ids.stream()
+                .filter(id -> id != null)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (idSet.isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_EMPTY.getCode(), "员工 id 不能为空");
+        }
+
+        // 更新前先查出目标账号，供日志打印用户名 / 姓名 / id 明细
+        List<Employee> targets = listByIds(idSet);
+        if (targets.isEmpty()) {
+            throw new BusinessException("未找到对应的员工账号");
+        }
+
+        Long operatorId = LoginContext.get() == null ? null : LoginContext.requireId();
+        LocalDateTime now = LocalDateTime.now();
+        List<Employee> updates = new ArrayList<>(targets.size());
+        for (Employee target : targets) {
+            Employee update = new Employee();
+            update.setId(target.getId());
+            update.setStatus(status);
+            update.setUpdateTime(now);
+            update.setUpdateUser(operatorId);
+            updates.add(update);
+        }
+
+        boolean ok = updateBatchById(updates);
+        if (!ok) {
+            throw new BusinessException("批量更新员工状态失败，请稍后重试");
+        }
+
+        String action = status == 1 ? "启用" : "停用";
+        String detail = targets.stream()
+                .map(e -> e.getUsername() + "(" + e.getName() + ", id=" + e.getId() + ")")
+                .collect(Collectors.joining("、"));
+        log.info("批量{}员工成功，共 {} 人：{}", action, targets.size(), detail);
+        return targets.size();
     }
 
     /** 记录一次失败，必要时锁定账号，返回提示信息 */

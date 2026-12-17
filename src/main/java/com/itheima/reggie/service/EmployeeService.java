@@ -32,4 +32,15 @@ public interface EmployeeService extends IService<Employee> {
      * @throws com.itheima.reggie.common.BusinessException status 非 0/1 时（4001）
      */
     List<Employee> queryByNameAndStatus(String name, Integer status);
+
+    /**
+     * 批量启用/停用员工：按 ids 全量更新员工状态，并在更新前后打印被操作账号明细。
+     *
+     * @param ids    要操作的员工 id 列表，不能为空
+     * @param status 目标状态：0 禁用，1 正常
+     * @return 实际更新的员工数量
+     * @throws com.itheima.reggie.common.BusinessException ids 为空（400）；
+     *                                                  status 非 0/1、id 不存在（4001）
+     */
+    int updateStatusBatch(List<Long> ids, Integer status);
 }

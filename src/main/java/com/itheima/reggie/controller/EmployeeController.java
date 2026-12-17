@@ -6,6 +6,7 @@ import com.itheima.reggie.common.LoginContext;
 import com.itheima.reggie.common.LoginIdentity;
 import com.itheima.reggie.common.Result;
 import com.itheima.reggie.dto.AdminLoginRequest;
+import com.itheima.reggie.dto.BatchStatusRequest;
 import com.itheima.reggie.dto.ChangePasswordRequest;
 import com.itheima.reggie.entity.Employee;
 import com.itheima.reggie.service.EmployeeService;
@@ -94,5 +95,20 @@ public class EmployeeController {
         List<Employee> employees = employeeService.queryByNameAndStatus(name, status);
         employees.forEach(employee -> employee.setPassword(null));
         return Result.success(employees);
+    }
+
+    /**
+     * 批量启用 / 停用员工：status=1 启用，status=0 停用。
+     *
+     * <p>路径位于旧版 /employee/**，同样由管理端 JWT 拦截器保护（必须携带合法管理端 token）。
+     * 请求体只携带 ids 列表，{@code @NotEmpty} 校验为空时返回 code=400；
+     * status 非法、id 不存在等业务失败返回 code=4001。更新明细由 Service 打印到控制台。</p>
+     */
+    @PostMapping("/employee/status/{status}")
+    public Result<Integer> updateStatusBatch(@PathVariable Integer status,
+                                             @Valid @RequestBody BatchStatusRequest request) {
+        int updated = employeeService.updateStatusBatch(request.getIds(), status);
+        String action = status == 1 ? "启用" : "停用";
+        return Result.success("批量" + action + "成功，共 " + updated + " 人", updated);
     }
 }

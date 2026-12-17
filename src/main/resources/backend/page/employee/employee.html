@@ -271,6 +271,87 @@
         .badge.ok { background: #e8f4ee; color: #227a59; }
         .badge.off { background: #f2f3f4; color: #8c9993; }
 
+        /* 批量操作工具条 */
+        .batch-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-sm {
+            height: 34px;
+            padding: 0 14px;
+            font-size: 13px;
+        }
+
+        /* 启用按钮：绿色（正常状态色） */
+        .btn-enable {
+            background: linear-gradient(135deg, #2fa374, #17624a);
+            color: #ffffff;
+            border: 1px solid #17624a;
+        }
+
+        /* 停用按钮：红色（危险操作） */
+        .btn-disable {
+            background: #ffffff;
+            color: #c0392b;
+            border: 1px solid #e6b0aa;
+        }
+
+        .btn-disable:hover:not(:disabled) { background: #fdf2f0; }
+
+        /* 复选框：表头全选 + 行选择 */
+        .col-check { width: 44px; text-align: center; }
+        th.col-check, td.col-check { text-align: center; padding-left: 12px; padding-right: 12px; }
+        input[type="checkbox"].row-check, input[type="checkbox"]#selectAll {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #2a8a63;
+            vertical-align: middle;
+        }
+        tbody tr.selected { background: #eef8f2; }
+
+        /* 确认弹窗 */
+        .modal-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 38, 29, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-mask.show { display: flex; }
+        .modal {
+            background: #ffffff;
+            border-radius: 14px;
+            width: 420px;
+            max-width: calc(100vw - 40px);
+            padding: 26px 28px 22px;
+            box-shadow: 0 18px 48px rgba(16, 38, 29, 0.28);
+        }
+        .modal h3 { font-size: 17px; color: #2b4238; margin-bottom: 12px; }
+        .modal p { font-size: 14px; color: #5d726a; line-height: 1.7; margin-bottom: 8px; }
+        .modal .target-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin: 10px 0 4px;
+            padding: 10px 12px;
+            background: #f6f8f7;
+            border: 1px solid #e6ece9;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #4e635b;
+            line-height: 1.8;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
         .empty {
             padding: 48px 20px;
             text-align: center;
@@ -363,12 +444,17 @@
         <section class="panel">
             <div class="panel-head">
                 <h2>查询结果</h2>
-                <span id="resultCount">暂无查询结果</span>
+                <div class="batch-bar">
+                    <span id="resultCount">暂无查询结果</span>
+                    <button id="batchEnableBtn" class="btn btn-sm btn-enable" type="button">批量启用</button>
+                    <button id="batchDisableBtn" class="btn btn-sm btn-disable" type="button">批量停用</button>
+                </div>
             </div>
             <div class="table-wrap">
                 <table>
                     <thead>
                     <tr>
+                        <th class="col-check"><input id="selectAll" type="checkbox" title="全选/全不选"></th>
                         <th>ID</th>
                         <th>姓名</th>
                         <th>用户名</th>
@@ -384,6 +470,18 @@
             <div id="emptyTip" class="empty" style="display:none;">未查询到符合条件的员工</div>
         </section>
     </main>
+</div>
+
+<div id="confirmMask" class="modal-mask">
+    <div class="modal">
+        <h3 id="confirmTitle">确认批量停用</h3>
+        <p id="confirmDesc">停用后这些账号将无法登录，需要恢复时可全选后批量启用。</p>
+        <div id="confirmTargets" class="target-list"></div>
+        <div class="modal-actions">
+            <button id="confirmCancel" class="btn btn-sm btn-secondary" type="button">取消</button>
+            <button id="confirmOk" class="btn btn-sm btn-disable" type="button">确认停用</button>
+        </div>
+    </div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -461,6 +559,18 @@
         const resultBody = document.getElementById('resultBody');
         const resultCount = document.getElementById('resultCount');
         const emptyTip = document.getElementById('emptyTip');
+        const selectAll = document.getElementById('selectAll');
+        const batchEnableBtn = document.getElementById('batchEnableBtn');
+        const batchDisableBtn = document.getElementById('batchDisableBtn');
+        const confirmMask = document.getElementById('confirmMask');
+        const confirmTitle = document.getElementById('confirmTitle');
+        const confirmDesc = document.getElementById('confirmDesc');
+        const confirmTargets = document.getElementById('confirmTargets');
+        const confirmCancel = document.getElementById('confirmCancel');
+        const confirmOk = document.getElementById('confirmOk');
+
+        // 当前查询结果缓存，供批量操作取用户名 / 姓名展示
+        let currentRows = [];
 
         function cell(row, text) {
             const td = document.createElement('td');
@@ -471,15 +581,35 @@
 
         function render(list) {
             resultBody.innerHTML = '';
-            if (!list || list.length === 0) {
+            currentRows = Array.isArray(list) ? list : [];
+            selectAll.checked = false;
+            syncBatchButtons();
+            if (currentRows.length === 0) {
                 emptyTip.style.display = 'block';
                 resultCount.textContent = '共 0 条记录';
                 return;
             }
             emptyTip.style.display = 'none';
-            resultCount.textContent = '共 ' + list.length + ' 条记录';
-            list.forEach(function (item) {
+            resultCount.textContent = '共 ' + currentRows.length + ' 条记录';
+            currentRows.forEach(function (item) {
                 const tr = document.createElement('tr');
+                tr.dataset.id = item.id;
+
+                const checkTd = document.createElement('td');
+                checkTd.className = 'col-check';
+                const check = document.createElement('input');
+                check.type = 'checkbox';
+                check.className = 'row-check';
+                check.dataset.id = item.id;
+                check.checked = false;
+                check.addEventListener('change', function () {
+                    tr.classList.toggle('selected', check.checked);
+                    syncSelectAll();
+                    syncBatchButtons();
+                });
+                checkTd.appendChild(check);
+                tr.appendChild(checkTd);
+
                 cell(tr, item.id);
                 cell(tr, item.name);
                 cell(tr, item.username);
@@ -496,6 +626,36 @@
                 resultBody.appendChild(tr);
             });
         }
+
+        /** 已勾选复选框对应的员工 id 列表 */
+        function selectedIds() {
+            return Array.from(resultBody.querySelectorAll('.row-check:checked'))
+                    .map(function (check) { return Number(check.dataset.id); });
+        }
+
+        /** 全选框状态随行勾选情况变化 */
+        function syncSelectAll() {
+            const checks = resultBody.querySelectorAll('.row-check');
+            const checked = resultBody.querySelectorAll('.row-check:checked');
+            selectAll.checked = checks.length > 0 && checks.length === checked.length;
+            selectAll.indeterminate = checked.length > 0 && checked.length < checks.length;
+        }
+
+        function syncBatchButtons() {
+            const hasSelection = selectedIds().length > 0;
+            batchEnableBtn.disabled = !hasSelection;
+            batchDisableBtn.disabled = !hasSelection;
+        }
+
+        selectAll.addEventListener('change', function () {
+            const checks = resultBody.querySelectorAll('.row-check');
+            checks.forEach(function (check) {
+                check.checked = selectAll.checked;
+                check.closest('tr').classList.toggle('selected', check.checked);
+            });
+            selectAll.indeterminate = false;
+            syncBatchButtons();
+        });
 
         async function query() {
             const params = new URLSearchParams();
@@ -530,6 +690,78 @@
                 searchBtn.textContent = '查询';
             }
         }
+
+        /** 根据勾选的 id 找到对应的员工，用于确认框展示 */
+        function selectedEmployees() {
+            const ids = selectedIds();
+            return currentRows.filter(function (item) { return ids.indexOf(Number(item.id)) >= 0; });
+        }
+
+        /** 真正提交批量启停请求 */
+        async function submitBatch(status, ids) {
+            const action = status === 1 ? '启用' : '停用';
+            batchEnableBtn.disabled = true;
+            batchDisableBtn.disabled = true;
+            try {
+                const response = await fetch('/employee/status/' + status, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ ids: ids })
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    showToast(result.msg || ('批量' + action + '成功'));
+                    query();
+                    return;
+                }
+                showToast(result.msg || ('批量' + action + '失败'));
+                if ((result.msg || '').indexOf('登录') >= 0) {
+                    setTimeout(toLogin, 800);
+                }
+            } catch (error) {
+                console.error(error);
+                showToast('网络异常，请稍后重试');
+            } finally {
+                syncBatchButtons();
+            }
+        }
+
+        /** 点击批量按钮：先校验勾选，停用需二次确认 */
+        function requestBatch(status) {
+            const ids = selectedIds();
+            if (ids.length === 0) {
+                showToast('请先勾选要操作的员工');
+                return;
+            }
+            if (status === 1) {
+                submitBatch(status, ids);
+                return;
+            }
+            // 停用：弹出确认框并列出将被停用的账号
+            const targets = selectedEmployees();
+            confirmTargets.innerHTML = '';
+            targets.forEach(function (item) {
+                const line = document.createElement('div');
+                line.textContent = item.username + '（' + item.name + '，id=' + item.id + '）';
+                confirmTargets.appendChild(line);
+            });
+            confirmOk.textContent = '确认停用（' + ids.length + ' 人）';
+            confirmMask.classList.add('show');
+            confirmOk.onclick = function () {
+                confirmMask.classList.remove('show');
+                submitBatch(status, ids);
+            };
+        }
+
+        batchEnableBtn.addEventListener('click', function () { requestBatch(1); });
+        batchDisableBtn.addEventListener('click', function () { requestBatch(0); });
+        confirmCancel.addEventListener('click', function () { confirmMask.classList.remove('show'); });
+        confirmMask.addEventListener('click', function (event) {
+            if (event.target === confirmMask) confirmMask.classList.remove('show');
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') confirmMask.classList.remove('show');
+        });
 
         form.addEventListener('submit', function (event) {
             event.preventDefault();

@@ -72,6 +72,7 @@ java -Dfile.encoding=UTF-8 -jar target/reggie_take_out-1.0-SNAPSHOT.jar
 | POST | `/admin/auth/changePassword` | `{"oldPassword","newPassword"}` | 提示语 | 管理端 token |
 | POST | `/admin/auth/logout` | 无 | 提示语 | 管理端 token |
 | GET | `/admin/employee/{id}` | 路径参数 `id` | 指定员工账号（`password` 已置空） | 管理端 token |
+| POST | `/employee/status/{status}` | `{"ids":[...]}` | 实际更新人数 | 管理端 token |
 
 受保护接口在请求头携带：`Authorization: Bearer <token>`。
 旧路径 `/user/sendMsg`、`/user/login`、`/employee/login` 保留为兼容别名，返回同样的统一 Result。
@@ -125,8 +126,22 @@ curl http://localhost:8080/user/auth/current -H "Authorization: Bearer 粘贴上
 | `controller/UserAuthController.java` | 手机号 + 验证码登录、首次登录自动注册、演示模式回显验证码 |
 | `controller/AdminAuthController.java` | 管理端登录、当前员工、修改密码、退出 |
 | `service/UserVerificationService.java` | 六位 `SecureRandom` 验证码，按手机号存储，5 分钟有效 / 60 秒重发 / 一次性使用 |
-| `service/impl/EmployeeServiceImpl.java` | BCrypt 校验、15 分钟内失败 5 次锁定 15 分钟 |
+| `service/impl/EmployeeServiceImpl.java` | BCrypt 校验、15 分钟内失败 5 次锁定 15 分钟；`updateStatusBatch()` 批量启停并打印账号明细 |
+| `controller/EmployeeController.java` | `POST /employee/status/{status}` 批量启停员工（0 停用 / 1 启用） |
+| `dto/BatchStatusRequest.java` | 批量启停请求体，`ids` 用 `@NotEmpty` 校验（空 → 400） |
+| `backend/page/employee/employee.html` | 员工列表增加全选复选框与批量启用/停用按钮，停用前二次确认 |
 | `filter/LoginCheckFilter.java` | 已废弃保留，不再注册为 Filter |
+
+### 批量启用/停用员工
+
+管理端员工查询页支持勾选（含全选）后批量启停：调用 `POST /employee/status/{status}`，
+`status=0` 停用、`status=1` 启用，请求体为 `{"ids":[1,2,3]}`。 ids 为空返回 400，
+status 非法或 id 不存在返回 4001。更新前先 `listByIds` 查出目标账号，更新后在 IDEA 控制台打印
+`批量停用员工成功，共 N 人：用户名(姓名, id=…)`，便于确认被操作的账号；需要恢复时全选后点“批量启用”。
+
+> 已将 `application.yml` 的 MyBatis `log-impl` 改为 `Slf4jImpl`，SQL 明细默认不再打印到控制台，
+> 避免刷屏把上面的业务日志顶掉（原 `StdOutImpl` 会逐行打印 SQL）。本项目仅有 `application.yml`，
+> 不存在报告中提到的 `application-h2.yml`。
 
 配置项（`application.yml`）：
 

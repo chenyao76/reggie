@@ -19,8 +19,8 @@ mybatis-plus:
   configuration:
     # 开启驼峰命名映射：id_number -> idNumber
     map-underscore-to-camel-case: true
-    # 控制台打印 SQL，方便实验调试
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 使用 slf4j 输出 SQL（默认不打印 DEBUG 明细），避免 SQL 日志刷屏把业务日志顶出控制台
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
   global-config:
     banner: false
     db-config:
