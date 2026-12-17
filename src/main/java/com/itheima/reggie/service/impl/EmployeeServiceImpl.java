@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 管理端员工登录与密码管理。
@@ -112,6 +113,20 @@ public class EmployeeServiceImpl extends ServiceImpl<EmployeeMapper, Employee> i
                 .set(Employee::getLockUntil, null);
         update(updateWrapper);
         log.info("员工 id={} 修改密码成功（BCrypt）", employeeId);
+    }
+
+    @Override
+    public List<Employee> queryByNameAndStatus(String name, Integer status) {
+        if (status != null && status != 0 && status != 1) {
+            throw new BusinessException("状态值不正确，仅支持 0（禁用）或 1（正常）");
+        }
+        String keyword = name == null ? null : name.trim();
+
+        LambdaQueryWrapper<Employee> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.like(keyword != null && !keyword.isEmpty(), Employee::getName, keyword)
+                .eq(status != null, Employee::getStatus, status)
+                .orderByDesc(Employee::getId);
+        return list(queryWrapper);
     }
 
     /** 记录一次失败，必要时锁定账号，返回提示信息 */

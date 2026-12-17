@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>瑞吉外卖 - 管理端首页</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -334,6 +337,7 @@
         <div class="nav-title">功能导航</div>
         <div class="nav-item active"><span class="dot"></span>首页</div>
         <a class="nav-item" href="/backend/page/password/password.html"><span class="dot"></span>修改密码<span class="tag">策略</span></a>
+        <a class="nav-item" href="/backend/page/employee/employee.html"><span class="dot"></span>员工查询<span class="tag">新增</span></a>
         <div class="nav-item"><span class="dot"></span>分类管理<span class="tag">后续</span></div>
         <div class="nav-item"><span class="dot"></span>菜品管理<span class="tag">后续</span></div>
         <div class="nav-item"><span class="dot"></span>套餐管理<span class="tag">后续</span></div>
@@ -394,6 +398,14 @@
                     <span class="status">已完成</span>
                 </div>
                 <p class="card-desc">前端删除本地 JWT，并调用退出接口清除 ThreadLocal 身份。</p>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-title">员工查询</span>
+                    <span class="status">新增</span>
+                </div>
+                <p class="card-desc">按姓名（模糊）和账号状态筛选员工，实时查询并展示结果。</p>
+                <a class="topbar-link" style="display:inline-block;margin-top:12px;color:#17624a;border-color:#bcd8c9;" href="/backend/page/employee/employee.html">进入查询</a>
             </div>
             <div class="card">
                 <div class="card-head">

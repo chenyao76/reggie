@@ -123,3 +123,27 @@ Authorization: Bearer {{adminToken}}
 GET {{base}}/admin/employee/1
 Content-Type: application/json;charset=UTF-8
 
+### 补充 C. 按姓名（模糊）+ 状态查询员工（成功 200，password 均为 null）
+GET {{base}}/admin/employee?name=管理员&status=1
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 补充 D. 仅按状态查询（name 省略，查禁用员工）
+GET {{base}}/admin/employee?status=0
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 补充 E. 不传任何条件（返回全部员工）
+GET {{base}}/admin/employee
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 补充 F. 状态值非法（status=2 → 4001）
+GET {{base}}/admin/employee?status=2
+Content-Type: application/json;charset=UTF-8
+Authorization: Bearer {{adminToken}}
+
+### 补充 G. 按姓名和状态查询但不带令牌（被管理端拦截器挡下 → 4001）
+GET {{base}}/admin/employee?name=管理员&status=1
+Content-Type: application/json;charset=UTF-8
+

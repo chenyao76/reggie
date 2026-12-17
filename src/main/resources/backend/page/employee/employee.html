@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>瑞吉外卖 - 员工查询</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: #f3f6f4;
+            color: #24352e;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            background: linear-gradient(90deg, #123f30, #1d6b50);
+            color: #ffffff;
+            box-shadow: 0 4px 18px rgba(18, 63, 48, 0.22);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 19px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .brand .logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #ffb03a, #ff8a00);
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 38px;
+            text-align: center;
+        }
+
+        .brand small {
+            font-size: 12px;
+            font-weight: 400;
+            opacity: 0.65;
+            letter-spacing: 0;
+            margin-left: 4px;
+        }
+
+        .user-area { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.16);
+            line-height: 34px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .btn-logout {
+            height: 34px;
+            padding: 0 16px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 8px;
+            background: transparent;
+            color: #ffffff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-logout:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+        .btn-logout:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .topbar-link {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.88);
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 7px 12px;
+            transition: background 0.2s;
+        }
+
+        .topbar-link:hover { background: rgba(255, 255, 255, 0.14); }
+
+        .layout { display: flex; min-height: calc(100vh - 64px); }
+
+        .sidebar {
+            width: 220px;
+            background: #ffffff;
+            border-right: 1px solid #e6ece9;
+            padding: 20px 14px;
+            flex-shrink: 0;
+        }
+
+        .nav-title {
+            font-size: 12px;
+            color: #9aa8a2;
+            letter-spacing: 2px;
+            padding: 0 12px 12px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 44px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #4e635b;
+            margin-bottom: 4px;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .nav-item:hover { background: #f3f8f5; }
+
+        .nav-item.active {
+            background: #e8f4ee;
+            color: #17624a;
+            font-weight: 600;
+        }
+
+        .nav-item .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #c4d2cc;
+        }
+
+        .nav-item.active .dot { background: #2a8a63; }
+
+        .nav-item .tag {
+            margin-left: auto;
+            font-size: 10px;
+            color: #a3b1ab;
+            border: 1px solid #e3eae6;
+            border-radius: 4px;
+            padding: 1px 5px;
+        }
+
+        .main { flex: 1; padding: 28px 32px; max-width: 1120px; }
+
+        .hero {
+            background: linear-gradient(120deg, #ffffff, #f0f9f4);
+            border: 1px solid #e1ede7;
+            border-radius: 16px;
+            padding: 24px 30px;
+            margin-bottom: 22px;
+        }
+
+        .hero h1 { font-size: 23px; color: #173d2f; margin-bottom: 8px; font-weight: 700; }
+        .hero h1 span { color: #2a8a63; }
+        .hero p { font-size: 14px; color: #6f817a; line-height: 1.7; }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e6ece9;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 22px;
+        }
+
+        .panel-head {
+            padding: 18px 22px;
+            border-bottom: 1px solid #eef3f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-head h2 { font-size: 16px; color: #2b4238; }
+        .panel-head span { font-size: 12px; color: #9aa8a2; }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 16px;
+            padding: 22px;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 8px; }
+
+        .field label { font-size: 13px; color: #5d726a; font-weight: 600; }
+
+        .field input, .field select {
+            height: 42px;
+            min-width: 220px;
+            padding: 0 14px;
+            font-size: 14px;
+            color: #24352e;
+            background: #f6f8f7;
+            border: 1px solid #e0e8e4;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .field select { min-width: 160px; cursor: pointer; }
+
+        .field input:focus, .field select:focus {
+            background: #ffffff;
+            border-color: #2a8a63;
+            box-shadow: 0 0 0 4px rgba(42, 138, 99, 0.13);
+        }
+
+        .btn {
+            height: 42px;
+            padding: 0 22px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2fa374, #17624a);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: #4e635b;
+            border: 1px solid #dce6e1;
+        }
+
+        .btn-secondary:hover:not(:disabled) { background: #f3f8f5; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th, td {
+            text-align: left;
+            padding: 13px 20px;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f4f2;
+            white-space: nowrap;
+        }
+
+        th { color: #8b9a94; font-weight: 500; background: #fbfcfb; }
+        td { color: #34483f; }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f7fbf9; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .badge.ok { background: #e8f4ee; color: #227a59; }
+        .badge.off { background: #f2f3f4; color: #8c9993; }
+
+        .empty {
+            padding: 48px 20px;
+            text-align: center;
+            color: #9aa8a2;
+            font-size: 14px;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 32px;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(20, 50, 39, 0.92);
+            color: #ffffff;
+            font-size: 13px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 99;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { padding: 22px 18px; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">瑞</div>
+        瑞吉外卖
+        <small>管理端</small>
+    </div>
+    <div class="user-area">
+        <a class="topbar-link" href="/front/page/login/login.html" target="_blank">客户端入口</a>
+        <div class="user-avatar">👤</div>
+        <span id="welcomeName">管理员</span>
+        <button id="logoutBtn" class="btn-logout" type="button">退出登录</button>
+    </div>
+</header>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="nav-title">功能导航</div>
+        <a class="nav-item" href="/backend/index.html"><span class="dot"></span>首页</a>
+        <a class="nav-item" href="/backend/page/password/password.html"><span class="dot"></span>修改密码<span class="tag">策略</span></a>
+        <div class="nav-item active"><span class="dot"></span>员工查询<span class="tag">新增</span></div>
+        <div class="nav-item"><span class="dot"></span>分类管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>菜品管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>套餐管理<span class="tag">后续</span></div>
+        <div class="nav-item"><span class="dot"></span>订单明细<span class="tag">后续</span></div>
+    </aside>
+
+    <main class="main">
+        <section class="hero">
+            <h1>员工<span>查询</span></h1>
+            <p>按姓名（模糊匹配）和账号状态筛选员工，数据实时来自管理端查询接口。</p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>查询条件</h2>
+                <span>两项条件均可留空，留空表示不筛选</span>
+            </div>
+            <form id="queryForm" class="filters" autocomplete="off">
+                <div class="field">
+                    <label for="name">姓名</label>
+                    <input id="name" type="text" placeholder="输入姓名关键字，如：管理员" maxlength="30">
+                </div>
+                <div class="field">
+                    <label for="status">账号状态</label>
+                    <select id="status">
+                        <option value="">全部状态</option>
+                        <option value="1">正常</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+                <button id="searchBtn" class="btn" type="submit">查询</button>
+                <button id="resetBtn" class="btn btn-secondary" type="button">重置</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>查询结果</h2>
+                <span id="resultCount">暂无查询结果</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>姓名</th>
+                        <th>用户名</th>
+                        <th>手机号</th>
+                        <th>性别</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                    </tr>
+                    </thead>
+                    <tbody id="resultBody"></tbody>
+                </table>
+            </div>
+            <div id="emptyTip" class="empty" style="display:none;">未查询到符合条件的员工</div>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    (function () {
+        const employee = (function () {
+            try {
+                return JSON.parse(localStorage.getItem('employee') || 'null');
+            } catch (e) {
+                return null;
+            }
+        })();
+        const token = localStorage.getItem('adminToken');
+        if (!employee || !token) {
+            window.location.replace('/backend/page/login/login.html');
+            return;
+        }
+
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json;charset=UTF-8',
+                'Authorization': 'Bearer ' + token
+            };
+        }
+
+        function toLogin() {
+            localStorage.removeItem('employee');
+            localStorage.removeItem('adminToken');
+            window.location.href = '/backend/page/login/login.html';
+        }
+
+        document.getElementById('welcomeName').textContent = employee.name || employee.username || '管理员';
+
+        const toast = document.getElementById('toast');
+        let toastTimer = null;
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '退出中...';
+            try {
+                const response = await fetch('/admin/auth/logout', {
+                    method: 'POST',
+                    headers: authHeaders()
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    toLogin();
+                    return;
+                }
+                showToast(result.msg || '退出失败');
+            } catch (error) {
+                console.error(error);
+                showToast('网络异常，请稍后重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '退出登录';
+            }
+        });
+
+        const form = document.getElementById('queryForm');
+        const nameInput = document.getElementById('name');
+        const statusSelect = document.getElementById('status');
+        const searchBtn = document.getElementById('searchBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultBody = document.getElementById('resultBody');
+        const resultCount = document.getElementById('resultCount');
+        const emptyTip = document.getElementById('emptyTip');
+
+        function cell(row, text) {
+            const td = document.createElement('td');
+            td.textContent = text === null || text === undefined || text === '' ? '-' : text;
+            row.appendChild(td);
+            return td;
+        }
+
+        function render(list) {
+            resultBody.innerHTML = '';
+            if (!list || list.length === 0) {
+                emptyTip.style.display = 'block';
+                resultCount.textContent = '共 0 条记录';
+                return;
+            }
+            emptyTip.style.display = 'none';
+            resultCount.textContent = '共 ' + list.length + ' 条记录';
+            list.forEach(function (item) {
+                const tr = document.createElement('tr');
+                cell(tr, item.id);
+                cell(tr, item.name);
+                cell(tr, item.username);
+                cell(tr, item.phone);
+                cell(tr, item.sex === '1' ? '男' : (item.sex === '0' ? '女' : item.sex));
+                const statusTd = document.createElement('td');
+                const badge = document.createElement('span');
+                const normal = item.status === 1;
+                badge.className = 'badge ' + (normal ? 'ok' : 'off');
+                badge.textContent = normal ? '正常' : '禁用';
+                statusTd.appendChild(badge);
+                tr.appendChild(statusTd);
+                cell(tr, item.createTime);
+                resultBody.appendChild(tr);
+            });
+        }
+
+        async function query() {
+            const params = new URLSearchParams();
+            const name = nameInput.value.trim();
+            const status = statusSelect.value;
+            if (name) params.append('name', name);
+            if (status !== '') params.append('status', status);
+
+            searchBtn.disabled = true;
+            searchBtn.textContent = '查询中...';
+            try {
+                const response = await fetch('/admin/employee' + (params.toString() ? '?' + params.toString() : ''), {
+                    method: 'GET',
+                    headers: authHeaders()
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    render(result.data);
+                    return;
+                }
+                resultCount.textContent = '查询失败';
+                showToast(result.msg || '查询失败');
+                if ((result.msg || '').indexOf('登录') >= 0) {
+                    setTimeout(toLogin, 800);
+                }
+            } catch (error) {
+                console.error(error);
+                resultCount.textContent = '查询失败';
+                showToast('网络异常，请稍后重试');
+            } finally {
+                searchBtn.disabled = false;
+                searchBtn.textContent = '查询';
+            }
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            query();
+        });
+
+        resetBtn.addEventListener('click', function () {
+            nameInput.value = '';
+            statusSelect.value = '';
+            query();
+        });
+
+        // 进入页面先加载全部员工
+        query();
+    })();
+</script>
+</body>
+</html>

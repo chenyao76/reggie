@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * 员工接口：保留旧路径兼容，同时提供管理端按编号查询员工账号接口。
@@ -76,5 +78,21 @@ public class EmployeeController {
             employee.setPassword(null);
         }
         return Result.success(employee);
+    }
+
+    /**
+     * 按姓名（模糊匹配）和状态查询员工。
+     *
+     * <p>路径位于 /admin/**，由管理端 JWT 拦截器保护；name、status 均可省略，
+     * 省略时不过滤该条件，status 仅接受 0（禁用）/ 1（正常）。
+     * 返回前逐条清空 password，避免 BCrypt 哈希随响应泄露。</p>
+     */
+    @GetMapping("/admin/employee")
+    public Result<List<Employee>> queryByNameAndStatus(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer status) {
+        List<Employee> employees = employeeService.queryByNameAndStatus(name, status);
+        employees.forEach(employee -> employee.setPassword(null));
+        return Result.success(employees);
     }
 }
